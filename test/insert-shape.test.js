@@ -80,6 +80,10 @@ describe("the pings INSERT keeps its three lists in step", () => {
     expect(parsed.columns).toContain("onboarding_ui_seen");
   });
 
+  it("writes the column #674 added", () => {
+    expect(parsed.columns).toContain("subgen_worker_count");
+  });
+
   it("keeps raw_payload_json last, so appends go before it", () => {
     expect(parsed.columns[parsed.columns.length - 1]).toBe("raw_payload_json");
   });
