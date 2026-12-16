@@ -51,6 +51,7 @@ function freshDb() {
     "0004_onboarding_funnel.sql",
     "0005_subgen_probe_cause.sql",
     "0006_onboarding_ui_seen.sql",
+    "0007_subgen_worker_count.sql",
   ]) {
     db.exec(readFileSync(here(`../migrations/${m}`), "utf8"));
   }

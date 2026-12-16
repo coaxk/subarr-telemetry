@@ -58,6 +58,9 @@ const ALLOWED_FIELDS = new Set([
   // #480: bool — has the onboarding page EVER rendered. Splits "stopped at
   // Welcome" from "never opened the UI". No timestamp, no path.
   "onboarding_ui_seen",
+  // #674: how many subgen workers are configured (1 = a single subgen). A
+  // count only: no URL, name or id.
+  "subgen_worker_count",
 ]);
 
 // Forbidden families. If any incoming key matches one of these patterns,
@@ -216,6 +219,13 @@ export function validatePayload(raw) {
   if (out.onboarding_ui_seen != null && typeof out.onboarding_ui_seen !== "boolean") {
     out.onboarding_ui_seen = null;
   }
+  // #674: an integer 1..64, else the field drops, never the ping.
+  if (out.subgen_worker_count != null) {
+    const n = out.subgen_worker_count;
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64) {
+      out.subgen_worker_count = null;
+    }
+  }
   // integrations + error_counts_30d + crash_counts_24h are flat objects whose
   // KEYS are rendered on the stats page → same XSS/secret/length rules;
   // values must be simple.
@@ -280,8 +290,9 @@ async function recordPing(env, payload, nowS) {
          onboarding_step, onboarding_complete,
          subgen_probe_failure, subgen_target_is_default,
          onboarding_ui_seen,
+         subgen_worker_count,
          raw_payload_json
-       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     ).bind(
       payload.install_id, nowS, payload.sent_at ?? null,
       payload.subarr_version ?? null, payload.python_version ?? null,
@@ -300,6 +311,7 @@ async function recordPing(env, payload, nowS) {
         ? null
         : (payload.subgen_target_is_default ? 1 : 0),
       payload.onboarding_ui_seen == null ? null : (payload.onboarding_ui_seen ? 1 : 0),
+      payload.subgen_worker_count ?? null,
       rawPayloadJson,
     ),
     env.DB.prepare(
